@@ -22,14 +22,20 @@ function filterJsonlObjects(input) {
     const line = input.subarray(start, end);
 
     // Prefilter: skip only JSON whitespace that can occur inside a line
-    // (space, tab, CR). A top-level object must then start with '{'.
-    // Anything else (including NBSP / form feed / U+2028 before a brace)
-    // cannot be an object and is dropped without parsing.
+    // (space, tab, CR). A top-level object must then start with '{' and,
+    // after trailing JSON whitespace, end with '}' (RFC 8259 allows only
+    // whitespace after the closing brace). Anything else (including
+    // NBSP / form feed / U+2028 around the braces, or trailing junk
+    // after '}') cannot be an object and is dropped without parsing.
     let i = 0;
     while (i < line.length && (line[i] === 0x20 || line[i] === 0x09 || line[i] === 0x0d)) {
       i += 1;
     }
-    if (i < line.length && line[i] === 0x7b) {
+    let j = line.length - 1;
+    while (j > i && (line[j] === 0x20 || line[j] === 0x09 || line[j] === 0x0d)) {
+      j -= 1;
+    }
+    if (i < line.length && line[i] === 0x7b && j > i && line[j] === 0x7d) {
       let value;
       let parsed = true;
       try {
